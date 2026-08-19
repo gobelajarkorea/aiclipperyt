@@ -19,10 +19,12 @@ jobs:
 
       - name: Extract Android project
         run: |
+          rm -rf project
           mkdir project
-          unzip AutoClipperAI-YouTube-v3.zip -d project
-          echo "Project contents:"
-          find project -maxdepth 3 -type f | head -100
+          unzip -o AutoClipperAI-YouTube-v4.zip -d project
+
+          echo "=== Project structure ==="
+          find project -maxdepth 4 -type f | sort | head -200
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -35,6 +37,37 @@ jobs:
 
       - name: Build APK
         working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Check APK
+        run: |
+          echo "=== APK files ==="
+          find project/app/build/outputs -type f -name "*.apk" -print
+
+      - name: Prepare APK
+        run: |
+          cp project/app/build/outputs/apk/debug/app-debug.apk \
+            AutoClipperAI-YouTube.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoClipperAI-YouTube-APK
+          path: AutoClipperAI-YouTube.apk
+          retention-days: 30
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+
+          gh release create "$TAG" \
+            AutoClipperAI-YouTube.apk \
+            --title "AutoClipper AI YouTube $TAG" \
+            --notes "AutoClipper AI YouTube APK"        working-directory: project
         run: |
           gradle :app:assembleDebug
 

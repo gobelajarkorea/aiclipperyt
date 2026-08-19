@@ -22,7 +22,7 @@ jobs:
           rm -rf project
           mkdir project
 
-          unzip -o AutoClipperAI-YouTube-v3.zip -d project
+          unzip -o AutoClipperAI-YouTube-v4.zip -d project
 
           echo "=== PROJECT STRUCTURE ==="
           find project -maxdepth 4 -type f | sort

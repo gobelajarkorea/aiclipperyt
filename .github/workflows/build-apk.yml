@@ -6,9 +6,6 @@ on:
     branches:
       - main
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +20,7 @@ jobs:
           mkdir project
           unzip -o AutoClipperAI-YouTube-v4.zip -d project
 
-          echo "=== Project structure ==="
+          echo "=== PROJECT FILES ==="
           find project -maxdepth 4 -type f | sort | head -200
 
       - name: Setup Java
@@ -41,47 +38,14 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Check APK
+      - name: Find APK
         run: |
-          echo "=== APK files ==="
+          echo "=== APK OUTPUT ==="
           find project/app/build/outputs -type f -name "*.apk" -print
 
-      - name: Prepare APK
-        run: |
-          cp project/app/build/outputs/apk/debug/app-debug.apk \
-            AutoClipperAI-YouTube.apk
-
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoClipperAI-YouTube-APK
-          path: AutoClipperAI-YouTube.apk
-          retention-days: 30
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="v1.0.${{ github.run_number }}"
-
-          gh release create "$TAG" \
-            AutoClipperAI-YouTube.apk \
-            --title "AutoClipper AI YouTube $TAG" \
-            --notes "AutoClipper AI YouTube APK"        working-directory: project
-        run: |
-          gradle :app:assembleDebug
-
-      - name: Prepare APK
-        run: |
-          cp project/app/build/outputs/apk/debug/app-debug.apk AutoClipperAI-YouTube.apk
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="v1.0.${{ github.run_number }}"
-
-          gh release create "$TAG" \
-            AutoClipperAI-YouTube.apk \
-            --title "AutoClipper AI YouTube $TAG" \
-            --notes "AutoClipper AI YouTube APK"
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

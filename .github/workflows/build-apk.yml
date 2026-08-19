@@ -19,11 +19,13 @@ jobs:
 
       - name: Extract Android project
         run: |
-          mkdir -p project
-          unzip -o AutoClipperAI-YouTube-v4.zip -d project
+          rm -rf project
+          mkdir project
 
-          echo "=== PROJECT CONTENTS ==="
-          find project -maxdepth 4 -type f | sort | head -200
+          unzip -o AutoClipperAI-YouTube-v3.zip -d project
+
+          echo "=== PROJECT STRUCTURE ==="
+          find project -maxdepth 4 -type f | sort
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -34,7 +36,26 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
+
+      - name: Check Gradle
+        run: |
+          gradle --version
+
+      - name: Check Android project
+        working-directory: project
+        run: |
+          echo "=== ROOT ==="
+          ls -la
+
+          echo "=== GRADLE FILES ==="
+          find . -maxdepth 3 \
+            \( -name "settings.gradle" \
+            -o -name "settings.gradle.kts" \
+            -o -name "build.gradle" \
+            -o -name "build.gradle.kts" \
+            -o -name "gradlew" \) \
+            -print
 
       - name: Build APK
         working-directory: project
@@ -44,27 +65,23 @@ jobs:
 
       - name: Find APK
         run: |
-          echo "=== SEARCHING APK ==="
+          echo "=== APK FILES ==="
           find project -type f -name "*.apk" -print
 
       - name: Prepare APK
         run: |
-          cp project/app/build/outputs/apk/debug/app-debug.apk \
-             AutoClipperAI-YouTube.apk
+          APK=$(find project -type f -name "app-debug.apk" | head -1)
+
+          if [ -z "$APK" ]; then
+            echo "APK TIDAK DITEMUKAN!"
+            exit 1
+          fi
+
+          echo "APK FOUND: $APK"
+          cp "$APK" AutoClipperAI-YouTube.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoClipperAI-YouTube
           path: AutoClipperAI-YouTube.apk
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="v1.0.${{ github.run_number }}"
-
-          gh release create "$TAG" \
-            AutoClipperAI-YouTube.apk \
-            --title "AutoClipper AI YouTube $TAG" \
-            --notes "AutoClipper AI YouTube APK"

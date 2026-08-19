@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,11 +19,10 @@ jobs:
 
       - name: Extract Android project
         run: |
-          rm -rf project
-          mkdir project
+          mkdir -p project
           unzip -o AutoClipperAI-YouTube-v4.zip -d project
 
-          echo "=== PROJECT FILES ==="
+          echo "=== PROJECT CONTENTS ==="
           find project -maxdepth 4 -type f | sort | head -200
 
       - name: Setup Java
@@ -31,21 +33,38 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build APK
         working-directory: project
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --stacktrace
+          echo "=== BUILDING APK ==="
+          gradle :app:assembleDebug --stacktrace
 
       - name: Find APK
         run: |
-          echo "=== APK OUTPUT ==="
-          find project/app/build/outputs -type f -name "*.apk" -print
+          echo "=== SEARCHING APK ==="
+          find project -type f -name "*.apk" -print
+
+      - name: Prepare APK
+        run: |
+          cp project/app/build/outputs/apk/debug/app-debug.apk \
+             AutoClipperAI-YouTube.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AutoClipperAI-YouTube-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: AutoClipperAI-YouTube
+          path: AutoClipperAI-YouTube.apk
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+
+          gh release create "$TAG" \
+            AutoClipperAI-YouTube.apk \
+            --title "AutoClipper AI YouTube $TAG" \
+            --notes "AutoClipper AI YouTube APK"
